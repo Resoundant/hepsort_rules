@@ -1,6 +1,49 @@
+"""Define DICOM labeling rules and supported MRE contrast groups.
+
+A RULE is a dictionary with that applies a label to a pydicom Dataset.
+Rules elements:
+    ``name``: descriptive, for traceability only
+    ``rules``: a list of operations that return true or false.
+    ``criteria``: what rules must apply, usually 'all' or 'any'
+    ``action`` callable. Add ``label`` attribute 
+
+Ensure that your rules are included in MRE_RULES_2D or MRE_RULES_3D so 
+it reaches MRE_RULES, the default list of all rules.
+
+SECONDARY LABELING:
+Series such as GE and MAYO MRE have no distinction between mag and phs,
+requiring a secondary step to classify them.  This is achieved by applying
+a special lable that is picked up by MRE_SECONDARY_LABELING and handled
+by the corresponding functions in main.py.
+
+DEFINITIONS and SUPPORTED_DEFINITIONS:
+A group of related data is combined in a DEFINITION that describes what labels 
+must be present, along with some descriptions for saving the data in an appropriate
+digest.
+    '<required_label>': MreLabelDef('<digest_label>', is_required, has_timepoints)
+
+Register a DEFINITION in SUPPORTED_DEFINITIONS with its target output type:
+    (MRE_ALC1_DEFINITIONS, DigestType.ALC1, RelatedMatchers.series_time_3d),
+    (MRE_MMDI3V_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.series_time),
+    (MRE_MMDI2D_DEFINITIONS, DigestType.MMDI2D, RelatedMatchers.series_time),
+
+"""
+
 from dataclasses import dataclass
+from enum import Enum
+
+from hepsort.digest import DigestType
 
 from pydicom import Dataset
+
+
+class RelatedMatchers(Enum):
+    """Policies for grouping related MRE series."""
+
+    series_time_3d = "series_time_3d"
+    series_time = "series_time"
+    single_series = "single_series"
+    mmdi_uid = "mmdi_uid"
 
 
 @dataclass(frozen=True)
@@ -12,22 +55,50 @@ class MreLabelDef:
     has_timepoints: bool
 
 
-PRIVATE_TAGS={
+MRE_PRIVATE_TAGS = {
     'GESequence': (0x0019,0x109c),
     'GEpolarizations_epi': (0x0019,0x107e),
     'GEpolarizations_gre': (0x0019,0x10f2),
     'Siemens_N_Polarizations': (0x0021,0x118e),
+    'MMDI_InputSeriesUID': (0x3713,0x1181),
+    'MMDI_StiffnessSeriesUID': (0x3713,0x1182),
+    'MMDI_StiffnessCheckeredSeriesUID': (0x3713,0x1183),
+    'MMDI_LossModulusSeriesUID': (0x3713,0x1184),
+    'MMDI_StorageModulusSeriesUID': (0x3713,0x1185),
+    'MMDI_AttenuationSeriesUID': (0x3713,0x1186),
+    'MMDI_RgbStiffness8kPaSeriesUID': (0x3713,0x1187),
+    'MMDI_RgbStiffness8kPaCheckeredSeriesUID': (0x3713,0x1188),
+    'MMDI_RgbStiffness20kPaSeriesUID': (0x3713,0x1189),
+    'MMDI_RgbStiffness20kPaCheckeredSeriesUID': (0x3713,0x118a),
+    'MMDI_WaveSeriesUID': (0x3713,0x118b),
+    'MMDI_RgbWaveSeriesUID': (0x3713,0x118c),
+    'MMDI_ConfidenceSeriesUID': (0x3713,0x118d),
+    'MMDI_RmsMagnitudeSeriesUID': (0x3713,0x118e),
+    'MMDI_QuantSeriesUID': (0x3713,0x118f),
 }
 
-# 'label', bool required, bool, has_timepoints
+MMDI_PRIVATE_TAGS_FOR_UID_MATCH = [
+    'MMDI_InputSeriesUID',
+]
 
+MMDI_PRIVATE_TAGS_FOR_UID_MATCH_QC = [
+    'MMDI_StiffnessSeriesUID',
+    'MMDI_WaveSeriesUID',
+    'MMDI_ConfidenceSeriesUID',
+    'MMDI_QuantSeriesUID',
+]
+
+
+
+## DEFINITIONS are of tge structure
+# 'label', required:bool, has_timepoints:bool
 
 MRE_MMDI2D_DEFINITIONS = {
-    'mre_mag': MreLabelDef('mre.mag', True, True),
-    'mre_phs': MreLabelDef('mre.phs', True, True),
-    'stiff': MreLabelDef('mre.stiff', False, False),
-    'conf': MreLabelDef('mre.conf', False, False),
-    'wave': MreLabelDef('mre.wave', False, True),
+    'mre_mag': MreLabelDef('mre.mag',   True,  True),
+    'mre_phs': MreLabelDef('mre.phs',   True,  True),
+    'stiff':   MreLabelDef('mre.stiff', False, False),
+    'conf':    MreLabelDef('mre.conf',  False, False),
+    'wave':    MreLabelDef('mre.wave',  False, True),
 }
 
 # MMDI3V accepts either a magnitude/phase pair or a GE IQ series.
@@ -48,36 +119,36 @@ MRE_MMDI3V_IQ_DEFINITIONS = {
 # 2D MRE no longer allows alc1 with just mag/phs (and offline MMDI)
 # ALC1 must define all contrasts required by ALEC
 MRE_ALC1_DEFINITIONS = {
-    'mre_mag': MreLabelDef('mre.mag', True, True),
-    'mre_phs': MreLabelDef('mre.phs', True, True),
-    'stiff': MreLabelDef('mre.stiff', True, False),
-    'conf': MreLabelDef('mre.conf', True, False),
-    'wave': MreLabelDef('mre.wave', True, True),
+    'mmdi_mag':   MreLabelDef('mre.mag',   True, True),
+    'mmdi_phs':   MreLabelDef('mre.phs',   True, True),
+    'mmdi_stiff': MreLabelDef('mre.stiff', True, False),
+    'mmdi_conf':  MreLabelDef('mre.conf',  True, False),
+    'mmdi_wave':  MreLabelDef('mre.wave',  True, True),
 }
 
 MRE3D_ALC1_DEFINITIONS = {
-    '3dmre_mag_rms': MreLabelDef('mre.mag', True, True),
-    '3dmre_phs_z': MreLabelDef('mre.phs', True, True),
-    '3dmre_stiff': MreLabelDef('mre.stiff', True, False),
-    '3dmre_conf': MreLabelDef('mre.conf', True, False),
+    '3dmre_mag_rms': MreLabelDef('mre.mag',     True,  True),
+    '3dmre_phs_z':   MreLabelDef('mre.phs',     True,  True),
+    '3dmre_stiff':   MreLabelDef('mre.stiff',   True,  False),
+    '3dmre_conf':    MreLabelDef('mre.conf',    True,  False),
     '3dmre_storage': MreLabelDef('mre.storage', False, False),
-    '3dmre_loss': MreLabelDef('mre.loss', False, False),
+    '3dmre_loss':    MreLabelDef('mre.loss',    False, False),
+    '3dmre_divergence': MreLabelDef('mre.divergence',  False, False),
     '3dmre_attenuation': MreLabelDef('mre.attenuation', False, False),
     '3dmre_volumetric_strain': MreLabelDef('mre.volumetric_strain', False, False),
-    '3dmre_divergence': MreLabelDef('mre.divergence', False, False),
 }
 
-
-# Entries are (label definitions, digest type, time-match policy).
+# Entries are (label definitions, digest type, related-series matching policy).
 # ALC1 must precede MMDI2D, which requires a subset of its contrasts.
 # Result maps can have fewer offsets than mag/phs: compare slice coverage.
 # Input pairs compare slice counts; IQ is matched within a single series only.
 SUPPORTED_DEFINITIONS = (
-    (MRE_ALC1_DEFINITIONS, "alc1", "slice_coverage"),
-    (MRE3D_ALC1_DEFINITIONS, "alc1", "slice_coverage"),
-    (MRE_MMDI3V_IQ_DEFINITIONS, "mmdi3v", None),
-    (MRE_MMDI3V_DEFINITIONS, "mmdi3v", "slice_counts"),
-    (MRE_MMDI2D_DEFINITIONS, "mmdi2d", "slice_counts"),
+    (MRE_ALC1_DEFINITIONS, DigestType.ALC1, RelatedMatchers.mmdi_uid),
+    (MRE3D_ALC1_DEFINITIONS, DigestType.ALC1, RelatedMatchers.series_time),
+    (MRE_MMDI3V_IQ_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.single_series),
+    (MRE_MMDI3V_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.series_time_3d),
+    (MRE_MMDI2D_DEFINITIONS, DigestType.MMDI2D, RelatedMatchers.series_time),
+    (MRE_MMDI2D_DEFINITIONS, DigestType.MMDI2D, RelatedMatchers.series_time),
 )
 
 
@@ -144,7 +215,7 @@ def get_siemens_polarizations(data:Dataset) -> int:
     Returns 1 if  tag is missing (backwards compatibility for 2D WIP)
     Returns 0 if tag is present but does not meet formatting expactations 
     '''
-    tag_data = data.get(PRIVATE_TAGS['Siemens_N_Polarizations'], None)
+    tag_data = data.get(MRE_PRIVATE_TAGS['Siemens_N_Polarizations'], None)
     if tag_data is None:
         # print(f"Tag is missing, assuming polarizations is 1")
         return 1
@@ -156,6 +227,70 @@ def get_siemens_polarizations(data:Dataset) -> int:
         # print(f"Could not extract n_polarizations from 0021,118e")
         pass
     return 0
+
+RULES_MMDI2D = [
+{   
+    'name':'mmdi2d_mag',
+    'rules': [
+        lambda data: 'MMDI' in data.get('ImageType',''),
+        lambda data: 'MAGNITUDE' in data.get('ImageType',''),
+    ],
+    'criteria': all,
+    'action': lambda data: [
+        append_dataset(data, "label", "mmdi_mag"),
+        #setattr(data, "data_source", "seepi_mre"),
+    ]
+},
+{   
+    'name':'mmdi2d_phs',
+    'rules': [
+        lambda data: 'MMDI' in data.get('ImageType',''),
+        lambda data: 'PHASE' in data.get('ImageType',''),
+    ],
+    'criteria': all,
+    'action': lambda data: [
+        append_dataset(data, "label", "mmdi_phs"),
+        #setattr(data, "data_source", "seepi_mre"),
+    ]
+},
+{   
+    'name':'mmdi2d_stiff',
+    'rules': [
+        lambda data: 'MMDI' in data.get('ImageType',''),
+        lambda data: 'STIFFNESS' in data.get('ImageType',''),
+        lambda data: 'CHECKER' not in data.get('ImageType',''),
+    ],
+    'criteria': all,
+    'action': lambda data: [
+        append_dataset(data, "label", "mmdi_stiff"),
+        #setattr(data, "data_source", "seepi_mre"),
+    ]
+},
+{   
+    'name':'mmdi2d_conf',
+    'rules': [
+        lambda data: 'MMDI' in data.get('ImageType',''),
+        lambda data: 'CONFIDENCE' in data.get('ImageType',''),
+    ],
+    'criteria': all,
+    'action': lambda data: [
+        append_dataset(data, "label", "mmdi_conf"),
+        #setattr(data, "data_source", "seepi_mre"),
+    ]
+},
+{   
+    'name':'mmdi2d_wave',
+    'rules': [
+        lambda data: 'MMDI' in data.get('ImageType',''),
+        lambda data: 'WAVE' in data.get('ImageType',''),
+    ],
+    'criteria': all,
+    'action': lambda data: [
+        append_dataset(data, "label", "mmdi_wave"),
+        #setattr(data, "data_source", "seepi_mre"),
+    ]
+},
+]
 
 
 RULES_CANON_MRE=[
@@ -329,7 +464,7 @@ RULES_GE_MRE=[
 ### standard 2D MRE ###
 {   'name':'ge_mre_mrtouch',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'MR-Touch'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'MR-Touch'),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'DERIVED' not in data.get('ImageType',''), # on-scanner wave and elasto data
     ],
@@ -344,7 +479,7 @@ RULES_GE_MRE=[
 RULES_MAYO_GE = [
 {   'name':'mayo_ge_fgre_mre',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'fgremre'),
+        lambda data: private_value_contains(data,MRE_PRIVATE_TAGS['GESequence'],'fgremre'),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'SECONDARY' not in data.get('ImageType',''), # on-scanner wave data
     ],
@@ -357,12 +492,12 @@ RULES_MAYO_GE = [
 # this is on-scanner M/P from Kevin's IQ inputs (eg series 5=IQ, 501=M/P)
 {   'name':'mayo_ge_epi_mre',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'PROCESSED' in data.get('ImageType',''), # on-scanner M/P data
         lambda data: str(data.get('SeriesNumber',0)).endswith("1"), # on-scanner M/P data will end in 1, wave will not
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) <= 2, # don't flag on 3D data
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) <= 2, # don't flag on 3D data
     ],
     'criteria': all,
     'action':lambda data: [
@@ -377,12 +512,12 @@ RULES_MAYO_GE = [
 # on-scanner MP is DERIVED/SECONDARY/PROCESSED (which is incorrect, but here we are), along with the wave and other contrasts
 {   'name':'mayo_ge_epi_mre_iq',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         # exclude on-scanner recon data and RGB
         lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         # exclude 3D data where polarizations > 2
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) <= 2,
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) <= 2,
         lambda data: 'ORIGINAL'  in data.get('ImageType',''), # on-scanner IQ data
         lambda data: 'PRIMARY'   in data.get('ImageType',''), 
     ],
@@ -396,7 +531,7 @@ RULES_MAYO_GE = [
 # try to flag on-scanner recon contrasts to exclude them from the grouping
 {   'name':'mayo_ge_epi_mre_onscanner',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         #lambda data: data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         #lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'SECONDARY'  in data.get('ImageType',''), # on-scanner recon
@@ -414,13 +549,13 @@ RULES_MAYO_GE = [
 #and ORIGINAL/PRIMARY/PHASE/PHASEZ
 {   'name':'mayo_ge_epi_mre_mag',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         # lambda data: 'ORIGINAL'  in data.get('ImageType',''),
         # lambda data: 'PRIMARY'   in data.get('ImageType',''), 
         lambda data: 'MAG'       in data.get('ImageType',''), # on-scanner MP data
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) <= 2,
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) <= 2,
     ],
     'criteria': all,
     'action':lambda data: [
@@ -431,13 +566,13 @@ RULES_MAYO_GE = [
 },
 {   'name':'mayo_ge_epi_mre_phs',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         # lambda data: 'ORIGINAL'  in data.get('ImageType',''), 
         # lambda data: 'PRIMARY'   in data.get('ImageType',''), 
         lambda data: 'PHASE'     in data.get('ImageType',''), # on-scanner MP data
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) <= 2,
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) <= 2,
     ],
     'criteria': all,
     'action':lambda data: [
@@ -451,7 +586,7 @@ RULES_MAYO_GE = [
 ### Roger's IQ MRE (16 images, 4 idk, 4 mag, 8 phase)
 {   'name':'mayo_ge_iqgre_mre',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'iqmre2d'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'iqmre2d'),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'SECONDARY' not in data.get('ImageType',''), # on-scanner wave data
     ],
@@ -464,7 +599,7 @@ RULES_MAYO_GE = [
 ### Mayo Iron-overload MRE variants (16 images, 4 idk, 4 mag, 8 phase)
 {   'name':'mayo_ge_epi_mre_iron',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'epimre_iron'),
+        lambda data: private_value_contains(data,MRE_PRIVATE_TAGS['GESequence'],'epimre_iron'),
         # lambda data: 'DERIVED' not in data.get('ImageType',''), # on-scanner wave and elasto data
     ],
     'criteria': all,
@@ -475,7 +610,7 @@ RULES_MAYO_GE = [
 },
 {   'name':'mayo_ge_se_iron_mre',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'se_iron_mre'),
+        lambda data: private_value_contains(data,MRE_PRIVATE_TAGS['GESequence'],'se_iron_mre'),
         # lambda data: 'DERIVED' not in data.get('ImageType',''), # on-scanner wave and elasto data
     ],
     'criteria': all,
@@ -488,12 +623,12 @@ RULES_MAYO_GE = [
 # These rules cover Roger's EPINEX tool for 2D free-breathing
 {   'name':'mayo_ge_epinex_mag',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'MAGZ' in data.get('ImageType',''), # EPINEX ORIGINAL\PRIMARY\MAG\MAGZ
         lambda data: str(data.get('SeriesNumber',0)).endswith("1"), # on-scanner M/P data will end in 1, wave will not
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) <= 2, # don't flag on 3D data
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) <= 2, # don't flag on 3D data
     ],
     'criteria': all,
     'action':lambda data: [
@@ -503,12 +638,12 @@ RULES_MAYO_GE = [
 },
 {   'name':'mayo_ge_epinex_phs',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'PHASEDIFFZ' in data.get('ImageType',''), # EPINEX ORIGINAL\PRIMARY\MAG\MAGZ
         lambda data: str(data.get('SeriesNumber',0)).endswith("1"), # on-scanner M/P data will end in 1, wave will not
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) <= 2, # don't flag on 3D data
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) <= 2, # don't flag on 3D data
     ],
     'criteria': all,
     'action':lambda data: [
@@ -525,11 +660,11 @@ RULES_3VMRE_WIP = [
 {
     'name':'ge_3vmre_iq',
     'rules': [
-        lambda data: private_value_equals(data,PRIVATE_TAGS['GESequence'],'epimre'),
+        lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
         #lambda data: not data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence', 'Magnitude', 'Confidence')),
         lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'PRIMARY'  in data.get('ImageType',''), #  on-scanner recon has SECONDARY
-        lambda data: get_private_float_or_zero(data,PRIVATE_TAGS['GEpolarizations_epi']) > 2,
+        lambda data: get_private_float_or_zero(data,MRE_PRIVATE_TAGS['GEpolarizations_epi']) > 2,
 
     ],
     'criteria': all,
@@ -823,7 +958,8 @@ MRE_RULES_2D = [] \
     + RULES_PHILIPS_MRE \
     + RULES_SIEMENS_MRE \
     + RULES_GE_MRE \
-    + RULES_MAYO_GE
+    + RULES_MAYO_GE \
+    + RULES_MMDI2D
 
 MRE_RULES_3D = [] \
     + RULES_3VMRE_WIP \

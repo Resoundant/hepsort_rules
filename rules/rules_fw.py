@@ -11,7 +11,7 @@ class FwLabelDef:
     required: bool
     has_timepoints: bool
 
-PRIVATE_TAGS={
+FW_PRIVATE_TAGS={
     'GESequence': (0x0019,0x109c),
 }
 
@@ -55,7 +55,7 @@ def append_dataset(data:Dataset, key:str, value:str):
 RULES_GE_IDEAL=[
 {   'name': 'ge_idealiq_pdff',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'IDEAL'),
+        lambda data: private_value_contains(data,FW_PRIVATE_TAGS['GESequence'],'IDEAL'),
         lambda data: 'FAT_FRACTION' in data.get('ImageType',''),
     ],
     'criteria': all,
@@ -63,7 +63,7 @@ RULES_GE_IDEAL=[
 },
 {   'name': 'ge_idealiq_fat',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'IDEAL'),
+        lambda data: private_value_contains(data,FW_PRIVATE_TAGS['GESequence'],'IDEAL'),
         lambda data: 'FAT' in data.get('ImageType',''),
     ],
     'criteria': all,
@@ -71,7 +71,7 @@ RULES_GE_IDEAL=[
 },
 {   'name':'ge_idealiq_water',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'IDEAL'),
+        lambda data: private_value_contains(data,FW_PRIVATE_TAGS['GESequence'],'IDEAL'),
         lambda data: 'WATER' in data.get('ImageType',''),
     ],
     'criteria': all,
@@ -79,7 +79,7 @@ RULES_GE_IDEAL=[
 },  
 {   'name':'ge_idealiq_r2star',
     'rules': [
-        lambda data: private_value_contains(data,PRIVATE_TAGS['GESequence'],'IDEAL'),
+        lambda data: private_value_contains(data,FW_PRIVATE_TAGS['GESequence'],'IDEAL'),
         lambda data: 'R2_STAR_MAP' in data.get('ImageType',''),
     ],
     'criteria': all,
