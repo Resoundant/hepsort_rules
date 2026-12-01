@@ -48,11 +48,19 @@ class RelatedMatchers(Enum):
 
 @dataclass(frozen=True)
 class MreLabelDef:
-    """Maps a hepsort label to its ALC key string and output behavior."""
-
+    """Maps a hepsort label to its ALC key string and output behavior.
+    
+    alc - tag name in alc file
+    required - this tag is required to create a dataset (false = optional)
+    has_timepoints - this data has timepoint multiplicity for write-out
+    defines_offsets - this data is used to calculate n_t
+    
+    """
+    
     alc: str
     required: bool
     has_timepoints: bool
+    defines_offsets: bool = False
 
 
 MRE_PRIVATE_TAGS = {
@@ -90,12 +98,13 @@ MMDI_PRIVATE_TAGS_FOR_UID_MATCH_QC = [
 
 
 
-## DEFINITIONS are of tge structure
-# 'label', required:bool, has_timepoints:bool
+## DEFINITIONS 
+# MreLabelDef of the structure
+#('label_in_alc_file', required:bool, has_timepoints:bool, [optional] defines_offsets:bool)
 
 MRE_MMDI2D_DEFINITIONS = {
     'mre_mag': MreLabelDef('mre.mag',   True,  True),
-    'mre_phs': MreLabelDef('mre.phs',   True,  True),
+    'mre_phs': MreLabelDef('mre.phs',   True,  True, defines_offsets=True),
     'stiff':   MreLabelDef('mre.stiff', False, False),
     'conf':    MreLabelDef('mre.conf',  False, False),
     'wave':    MreLabelDef('mre.wave',  False, True),
@@ -120,7 +129,7 @@ MRE_MMDI3V_IQ_DEFINITIONS = {
 # ALC1 must define all contrasts required by ALEC
 MRE_ALC1_DEFINITIONS = {
     'mmdi_mag':   MreLabelDef('mre.mag',   True, True),
-    'mmdi_phs':   MreLabelDef('mre.phs',   True, True),
+    'mmdi_phs':   MreLabelDef('mre.phs',   True, True, defines_offsets=True),
     'mmdi_stiff': MreLabelDef('mre.stiff', True, False),
     'mmdi_conf':  MreLabelDef('mre.conf',  True, False),
     'mmdi_wave':  MreLabelDef('mre.wave',  True, True),
@@ -128,7 +137,7 @@ MRE_ALC1_DEFINITIONS = {
 
 MRE3D_ALC1_DEFINITIONS = {
     '3dmre_mag_rms': MreLabelDef('mre.mag',     True,  True),
-    '3dmre_phs_z':   MreLabelDef('mre.phs',     True,  True),
+    '3dmre_phs_z':   MreLabelDef('mre.phs',     True,  True, defines_offsets=True),
     '3dmre_stiff':   MreLabelDef('mre.stiff',   True,  False),
     '3dmre_conf':    MreLabelDef('mre.conf',    True,  False),
     '3dmre_storage': MreLabelDef('mre.storage', False, False),
