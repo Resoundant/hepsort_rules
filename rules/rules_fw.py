@@ -162,7 +162,7 @@ RULES_UIH_FACT=[
     'criteria': all,
     'action':lambda data: append_dataset(data, "label", "pdff"),
 },
-{   'name': 'uih_fact_pdff',
+{   'name': 'uih_fact_w',
     'rules': [
         lambda data: 'gre_fact' in data.get('SequenceName',''),
         lambda data: 'W' in data.get('ImageType',''),
@@ -170,7 +170,7 @@ RULES_UIH_FACT=[
     'criteria': any,
     'action':lambda data: append_dataset(data, "label", "pdff"),
 },
-{   'name': 'uih_fact_pdff',
+{   'name': 'uih_fact_water',
     'rules': [
         lambda data: 'gre_fact' in data.get('SequenceName',''),
         lambda data: 'WATER' in data.get('ImageType',''),
@@ -186,5 +186,6 @@ RULES_UIH_FACT=[
 FW_RULES = [] \
     + RULES_SIEMENS_QDIXON \
     + RULES_GE_IDEAL \
-    + RULES_PHILIPS_MDIXONDQUANT
+    + RULES_PHILIPS_MDIXONDQUANT \
+    + RULES_UIH_FACT
     

@@ -54,7 +54,7 @@ class MreLabelDef:
     required - this tag is required to create a dataset (false = optional)
     has_timepoints - this data has timepoint multiplicity for write-out
     defines_offsets - this data is used to calculate n_t
-    
+
     """
     
     alc: str
@@ -156,7 +156,6 @@ SUPPORTED_DEFINITIONS = (
     (MRE3D_ALC1_DEFINITIONS, DigestType.ALC1, RelatedMatchers.series_time),
     (MRE_MMDI3V_IQ_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.single_series),
     (MRE_MMDI3V_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.series_time_3d),
-    (MRE_MMDI2D_DEFINITIONS, DigestType.MMDI2D, RelatedMatchers.series_time),
     (MRE_MMDI2D_DEFINITIONS, DigestType.MMDI2D, RelatedMatchers.series_time),
 )
 
@@ -532,7 +531,7 @@ RULES_MAYO_GE = [
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "mre_iqepi"),
+        append_dataset(data, "label", "mre_iqepi"), # note: mre_iqepi has no handler because we use m/p and not iq
         setattr(data, "data_source", "seepi_mre"), 
         
     ]
@@ -548,7 +547,7 @@ RULES_MAYO_GE = [
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "mre_ge_other"),
+        append_dataset(data, "label", "mre_ge_other_onscanner"),
         # setattr(data, "data_source", "seepi_mre"), 
     ]
 },
@@ -801,7 +800,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_mag_rms"),
+        append_dataset(data, "label", "3dmre_mag_x"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -812,7 +811,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_mag_rms"),
+        append_dataset(data, "label", "3dmre_mag_y"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -823,7 +822,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_mag_rms"),
+        append_dataset(data, "label", "3dmre_mag_z"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -834,7 +833,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_phs_z"),
+        append_dataset(data, "label", "3dmre_phs_x"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -845,7 +844,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_phs_z"),
+        append_dataset(data, "label", "3dmre_phs_y"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -864,6 +863,7 @@ RULES_3DMMDI =[
     'rules': [
         lambda data: 'STIFFNESS' in data.get('ImageType',''),
         lambda data: 'MMDI3D' in data.get('ImageType',''),
+        # todo: exclude checkered stiffness
     ],
     'criteria': all,
     'action':lambda data: [
@@ -889,7 +889,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_phs_z"),
+        append_dataset(data, "label", "3dmre_curl_x"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -900,7 +900,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_phs_z"),
+        append_dataset(data, "label", "3dmre_curl_y"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
@@ -911,7 +911,7 @@ RULES_3DMMDI =[
     ],
     'criteria': all,
     'action':lambda data: [
-        append_dataset(data, "label", "3dmre_phs_z"),
+        append_dataset(data, "label", "3dmre_curl_z"),
         setattr(data, "data_source", "MMDI 3D"),
     ]
 },
