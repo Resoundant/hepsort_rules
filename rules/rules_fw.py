@@ -167,16 +167,16 @@ RULES_UIH_FACT=[
         lambda data: 'gre_fact' in data.get('SequenceName',''),
         lambda data: 'W' in data.get('ImageType',''),
     ],
-    'criteria': any,
-    'action':lambda data: append_dataset(data, "label", "pdff"),
+    'criteria': all,
+    'action':lambda data: append_dataset(data, "label", "water"),
 },
 {   'name': 'uih_fact_water',
     'rules': [
         lambda data: 'gre_fact' in data.get('SequenceName',''),
         lambda data: 'WATER' in data.get('ImageType',''),
     ],
-    'criteria': any,
-    'action':lambda data: append_dataset(data, "label", "pdff"),
+    'criteria': all,
+    'action':lambda data: append_dataset(data, "label", "water"),
 },
 ]
 
