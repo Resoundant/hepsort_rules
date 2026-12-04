@@ -1,5 +1,20 @@
 """Define DICOM labeling rules and supported MRE contrast groups.
 
+THEORY OF OPERATION.
+Every file will be evaluated against RULES to get labels:
+    Rules will attempt to classify an image as MRE Mag, or PDFF, etc.
+Groups of related data are formed by seeing which data with certain labels
+    meet grouping criteria.
+    Examples:
+    mre_mag and mre_phs labeled data in single_series --> 2dmre (--> .mmdi2d)
+    mmdi mag, phs, stiff, conf, wave with mmdi_uids --> 2dmre (--> .acl1)
+    pdff and water with series times < 10s apart --> f/w (--> .acl1)
+    ** Note that additional QC checks may be involved, such as making sure 
+    ** number of pdff images == number of water images,
+    ** or that the slice locations match up.
+
+
+
 A RULE is a dictionary with that applies a label to a pydicom Dataset.
 Rules elements:
     ``name``: descriptive, for traceability only
@@ -151,12 +166,16 @@ MRE3D_ALC1_DEFINITIONS = {
 # ALC1 must precede MMDI2D, which requires a subset of its contrasts.
 # Result maps can have fewer offsets than mag/phs: compare slice coverage.
 # Input pairs compare slice counts; IQ is matched within a single series only.
+## NOTE: definitions will be parsed in the listed order, and once data matches
+## it is removed from the pool (so first match narrows the remaining data for
+## subsequent matches).  For this reason, the most assured DEFs are first
+## like MMDI UID and single-series matches.
 SUPPORTED_DEFINITIONS = (
-    (MRE_ALC1_DEFINITIONS, DigestType.ALC1, RelatedMatchers.mmdi_uid),
-    (MRE3D_ALC1_DEFINITIONS, DigestType.ALC1, RelatedMatchers.series_time),
+    (MRE_ALC1_DEFINITIONS,      DigestType.ALC1,   RelatedMatchers.mmdi_uid),
     (MRE_MMDI3V_IQ_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.single_series),
-    (MRE_MMDI3V_DEFINITIONS, DigestType.MMDI3V, RelatedMatchers.series_time_3d),
-    (MRE_MMDI2D_DEFINITIONS, DigestType.MMDI2D, RelatedMatchers.series_time),
+    (MRE_MMDI2D_DEFINITIONS,    DigestType.MMDI2D, RelatedMatchers.series_time),
+    (MRE3D_ALC1_DEFINITIONS,    DigestType.ALC1,   RelatedMatchers.series_time_3d),
+    (MRE_MMDI3V_DEFINITIONS,    DigestType.MMDI3V, RelatedMatchers.series_time_3d),
 )
 
 
@@ -540,10 +559,9 @@ RULES_MAYO_GE = [
 {   'name':'mayo_ge_epi_mre_onscanner',
     'rules': [
         lambda data: private_value_equals(data,MRE_PRIVATE_TAGS['GESequence'],'epimre'),
-        #lambda data: data.get('SeriesDescription', '').startswith(('PE', 'FE', 'SS', 'Stiffness', 'RGB', 'Storage', 'Loss', 'Divergence')),
-        #lambda data: data.get('PhotometricInterpretation', '') != 'RGB',
         lambda data: 'SECONDARY'  in data.get('ImageType',''), # on-scanner recon
         lambda data: 'DERIVED'    in data.get('ImageType',''),
+        lambda data: 'MMDI3D'     not in data.get('ImageType',''),
     ],
     'criteria': all,
     'action':lambda data: [
